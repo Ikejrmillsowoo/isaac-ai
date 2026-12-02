@@ -44,9 +44,11 @@ public class OllamaAiChatClient implements AiChatClient {
     public String chatWithTools(String systemPrompt,List<Message> history,java.util.UUID workspace) {
         if (!actions.enabled(workspace)) return chat(systemPrompt,history);
         String prompt=systemPrompt+"\nTools are available. Task changes are only proposals until approved in the Actions panel. Never claim a pending action was executed.";
-        return chatClient.prompt().system(prompt)
+        var tools = new com.isaacai.tools.WorkspaceTools(workspace,actions);
+        String response = chatClient.prompt().system(prompt)
             .messages(HistoryWindow.select(history,prompt).stream().map(this::toAiMessage).toList())
-            .tools(new com.isaacai.tools.WorkspaceTools(workspace,actions)).call().content();
+            .tools(tools).call().content();
+        return tools.pendingSummary().isBlank() ? response : tools.pendingSummary();
     }
 
     private org.springframework.ai.chat.messages.Message toAiMessage(
