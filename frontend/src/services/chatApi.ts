@@ -1,3 +1,4 @@
+import { apiFetch } from "./sessionApi";
 import type {
   ChatRequest,
   ChatResponse,
@@ -10,10 +11,8 @@ const API_BASE_URL =
 export async function sendChatMessage(
   request: ChatRequest,
 ): Promise<ChatResponse> {
-  console.log("Sending chat request:", request);
-  console.log("Sending chat JSON:", JSON.stringify(request));
 
-  const response = await fetch(`${API_BASE_URL}/api/chat`, {
+  const response = await apiFetch(`${API_BASE_URL}/api/chat`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -34,7 +33,6 @@ export async function sendChatMessage(
 async function extractErrorMessage(response: Response): Promise<string> {
   const rawBody = await response.text();
 
-  console.error("Chat error response:", response.status, rawBody);
 
   if (!rawBody) {
     return `Chat request failed with status ${response.status}.`;
@@ -57,7 +55,7 @@ export async function streamChatMessage(
   request: ChatRequest,
   onChunk: (chunk: string) => void,
 ): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
+  const response = await apiFetch(`${API_BASE_URL}/api/chat/stream`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -104,7 +102,7 @@ export async function getConversationMessages(
   workspaceId: string,
   conversationId: string,
 ): Promise<StoredMessageResponse[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/api/workspaces/${workspaceId}/conversations/${conversationId}/messages`,
     {
       method: "GET",
