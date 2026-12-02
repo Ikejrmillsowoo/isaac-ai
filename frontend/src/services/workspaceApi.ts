@@ -1,10 +1,11 @@
+import { apiFetch } from "./sessionApi";
 import type { Workspace, CreateWorkspaceRequest } from "../types/workspace";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080";
 
 export async function getWorkspaces(): Promise<Workspace[]> {
-  const response = await fetch(`${API_BASE_URL}/api/workspaces`);
+  const response = await apiFetch(`${API_BASE_URL}/api/workspaces`);
 
   if (!response.ok) {
     throw new Error(await extractErrorMessage(response));
@@ -16,7 +17,7 @@ export async function getWorkspaces(): Promise<Workspace[]> {
 export async function createWorkspace(
   request: CreateWorkspaceRequest,
 ): Promise<Workspace> {
-  const response = await fetch(`${API_BASE_URL}/api/workspaces`, {
+  const response = await apiFetch(`${API_BASE_URL}/api/workspaces`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
