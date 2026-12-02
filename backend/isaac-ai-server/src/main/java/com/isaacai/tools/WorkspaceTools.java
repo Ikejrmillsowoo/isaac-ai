@@ -7,6 +7,8 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 
 public class WorkspaceTools {
+    private final java.util.List<String> proposals = new java.util.ArrayList<>();
+    public String pendingSummary() { return String.join("\n", proposals); }
     private final UUID workspace;
     private final TaskActions actions;
     public WorkspaceTools(UUID workspace, TaskActions actions) {
@@ -22,10 +24,14 @@ public class WorkspaceTools {
     public List<Map<String,Object>> listTasks() { actions.requireEnabled(workspace); var tasks=actions.tasks(workspace); actions.auditRead(workspace,"list_tasks","List tasks","Returned "+tasks.size()+" tasks"); return tasks; }
     @Tool(description="Propose creating a task. Does not create it until the user approves in the Actions panel.")
     public String createTask(@ToolParam(description="Task title, maximum 300 characters") String title) {
-        return "Pending user approval: " + actions.propose(workspace,"create_task",title);
+        String result = "Task creation proposed: " + title + ". Pending your approval in the Actions panel. Action ID: " + actions.propose(workspace,"create_task",title);
+        proposals.add(result);
+        return result;
     }
     @Tool(description="Propose marking an existing task complete. Requires user approval in the Actions panel.")
-    public String completeTask(@ToolParam(description="Existing task UUID") String taskId) {
-        return "Pending user approval: " + actions.propose(workspace,"complete_task",taskId);
+    public String completeTask(@ToolParam(description="Exact task title or existing task UUID") String taskId) {
+        String result = "Task completion proposed: " + taskId + ". Pending your approval in the Actions panel. Action ID: " + actions.propose(workspace,"complete_task",taskId);
+        proposals.add(result);
+        return result;
     }
 }

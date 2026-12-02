@@ -14,7 +14,7 @@ export default function ToolsPanel({ workspaceId, chatBusy }: { workspaceId: str
     if (chatBusy || busy) return;
     const controller = new AbortController();
     const get = async (path: string) => {
-      const response = await fetch(base + path, { signal: controller.signal });
+      const response = await fetch(base + path, { signal: controller.signal, cache: "no-store" });
       if (!response.ok) throw new Error("Unable to load tools: " + response.status);
       return response.json();
     };
@@ -29,6 +29,11 @@ export default function ToolsPanel({ workspaceId, chatBusy }: { workspaceId: str
     try {
       const response = await fetch(base + path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!response.ok) throw new Error("Action failed: " + response.status);
+      if (path === "/permission") {
+        const permission = await response.json();
+        setData(previous => previous ? { ...previous, enabled: permission.enabled } : previous);
+      }
+      setRevision(r => r + 1);
     } catch (e) { setError(String(e)); }
     finally { setBusy(false); }
   }

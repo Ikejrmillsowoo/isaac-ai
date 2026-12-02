@@ -37,6 +37,21 @@ class TaskActionsIntegrationTest {
   actions.decide(a,completion,true);
   assertEquals(true,actions.tasks(a).getFirst().get("completed"));
  }
+ @Test void titleResolutionAndPendingSummary() {
+  actions.setEnabled(a,true); actions.setEnabled(b,true);
+  actions.decide(a,actions.propose(a,"create_task","Review"),true);
+  assertThrows(ResponseStatusException.class,()->actions.propose(b,"complete_task","Review"));
+  WorkspaceTools tools = new WorkspaceTools(a,actions);
+  tools.completeTask("review");
+  assertTrue(tools.pendingSummary().contains("Pending your approval"));
+  assertEquals(false,actions.tasks(a).getFirst().get("completed"));
+  var pending=actions.history(a).getFirst();
+  assertEquals("PENDING",pending.get("status"));
+  actions.decide(a,(UUID)pending.get("id"),true);
+  assertEquals(true,actions.tasks(a).getFirst().get("completed"));
+  actions.decide(a,actions.propose(a,"create_task","Review"),true);
+  assertThrows(ResponseStatusException.class,()->actions.propose(a,"complete_task","Review"));
+ }
  @Test void rejectionAndRevocation() {
   actions.setEnabled(a,true);
   UUID id=actions.propose(a,"create_task","Rejected");

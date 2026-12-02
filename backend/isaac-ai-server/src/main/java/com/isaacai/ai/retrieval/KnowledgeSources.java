@@ -5,6 +5,10 @@ import java.util.List;
 public final class KnowledgeSources {
     private KnowledgeSources() {}
 
+    public static boolean hasFooter(String answer) {
+        return answer.contains("Retrieved sources (not verified claim citations):");
+    }
+
     public static String footer(List<RetrievedKnowledge> retrieved) {
         if (retrieved == null || retrieved.isEmpty()) return "";
         StringBuilder context = new StringBuilder("Relevant knowledge from this workspace:\n\n");

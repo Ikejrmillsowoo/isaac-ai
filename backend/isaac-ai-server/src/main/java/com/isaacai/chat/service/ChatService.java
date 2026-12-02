@@ -168,6 +168,6 @@ public class ChatService {
                 augmentedSystemPrompt,
                 preparedChat.history(), request.workspaceId()
         );
-        return answer == null || answer.isBlank() ? answer : answer + KnowledgeSources.footer(retrievedKnowledge);
+        return answer == null || answer.isBlank() ? answer : answer + (KnowledgeSources.hasFooter(answer) ? "" : KnowledgeSources.footer(retrievedKnowledge));
     }
 }

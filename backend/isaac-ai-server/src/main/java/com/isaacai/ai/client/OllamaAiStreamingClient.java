@@ -31,7 +31,7 @@ public class OllamaAiStreamingClient implements AiStreamingClient {
 
     @Override
     public Flux<String> streamWithTools(String systemPrompt,List<Message> history,java.util.UUID workspace) {
-        if (!actions.enabled(workspace)) return stream(systemPrompt,history);
+        if (RequestToolPolicy.allowed(history).isEmpty() || !actions.enabled(workspace)) return stream(systemPrompt,history);
         return Flux.defer(() -> reactor.core.publisher.Mono.justOrEmpty(toolClient.chatWithTools(systemPrompt,history,workspace)).flux())
             .subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic());
     }

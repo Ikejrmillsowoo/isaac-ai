@@ -13,6 +13,25 @@ import static org.mockito.Mockito.*;
 class KnowledgeRetrieverTest {
 
     @Test
+    void standaloneCommandsSkipEmbeddingButMixedRequestsRetainRetrieval() {
+        var embedding = mock(EmbeddingClient.class);
+        var formatter = mock(VectorFormatter.class);
+        var repository = mock(KnowledgeRetrievalRepository.class);
+        var retriever = new KnowledgeRetriever(embedding, formatter, repository);
+        for (String query : List.of(
+                "Mark the task \"Review Spring Boot application\" as complete.",
+                "Create a task titled \"Review\".",
+                "Use the calculator tool to calculate 123 * 456.",
+                "Use the list_tasks tool to retrieve all my tasks.")) {
+            assertTrue(retriever.retrieve(UUID.randomUUID(), query).isEmpty());
+        }
+        verifyNoInteractions(embedding, formatter, repository);
+        assertFalse(KnowledgeRetriever.isStandaloneToolRequest("Calculate 123 * 456 and compare with the document budget."));
+        assertFalse(KnowledgeRetriever.isStandaloneToolRequest("Create a task based on the project document."));
+        assertFalse(KnowledgeRetriever.isStandaloneToolRequest("What is the Orion project budget?"));
+    }
+
+    @Test
     void shouldRetrieveKnowledgeForWorkspace() {
 
         EmbeddingClient embeddingClient =

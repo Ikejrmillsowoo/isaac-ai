@@ -146,9 +146,9 @@ public class ChatStreamingService {
         );
         if (footer.isEmpty()) return stream;
         return Flux.defer(() -> {
-            java.util.concurrent.atomic.AtomicBoolean hasAnswer = new java.util.concurrent.atomic.AtomicBoolean();
-            return stream.doOnNext(chunk -> { if (!chunk.isBlank()) hasAnswer.set(true); })
-                    .concatWith(Flux.defer(() -> hasAnswer.get() ? Flux.just(footer) : Flux.empty()));
+            StringBuilder emitted = new StringBuilder();
+            return stream.doOnNext(emitted::append)
+                    .concatWith(Flux.defer(() -> !emitted.toString().isBlank() && !KnowledgeSources.hasFooter(emitted.toString()) ? Flux.just(footer) : Flux.empty()));
         });
     }
 
