@@ -1,6 +1,10 @@
 package com.isaacai.server.workspace.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.isaacai.config.SecurityConfig;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import com.isaacai.server.common.exception.GlobalExceptionHandler;
 import com.isaacai.server.workspace.exception.WorkspaceNotFoundException;
 import com.isaacai.server.workspace.model.Workspace;
@@ -30,7 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(WorkspaceController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({GlobalExceptionHandler.class, SecurityConfig.class})
+@WithMockUser(roles = "OWNER")
 class WorkspaceControllerTest {
 
     @Autowired
@@ -74,7 +79,7 @@ class WorkspaceControllerTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/workspaces")
+        mockMvc.perform(post("/api/workspaces").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isCreated())
@@ -180,7 +185,7 @@ class WorkspaceControllerTest {
                 }
                 """;
 
-        mockMvc.perform(patch("/api/workspaces/{id}", workspaceId)
+        mockMvc.perform(patch("/api/workspaces/{id}", workspaceId).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isOk())
@@ -206,7 +211,7 @@ class WorkspaceControllerTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/workspaces")
+        mockMvc.perform(post("/api/workspaces").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))
                 .andExpect(status().isBadRequest());
@@ -228,6 +233,29 @@ class WorkspaceControllerTest {
 
         mockMvc.perform(get("/api/workspaces/{id}", workspaceId))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithAnonymousUser
+    void shouldRejectAnonymousAccess() throws Exception {
+        mockMvc.perform(get("/api/workspaces")).andExpect(status().isUnauthorized());
+        verify(workspaceService, never()).findActive();
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void shouldRejectNonOwnerAccess() throws Exception {
+        mockMvc.perform(get("/api/workspaces")).andExpect(status().isForbidden());
+        verify(workspaceService, never()).findActive();
+    }
+
+    @Test
+    void shouldRejectMutationWithoutCsrf() throws Exception {
+        mockMvc.perform(post("/api/workspaces")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Software\"}"))
+                .andExpect(status().isForbidden());
+        verify(workspaceService, never()).create(any(), any(), any(), any());
     }
 
     private Workspace mockWorkspace(
