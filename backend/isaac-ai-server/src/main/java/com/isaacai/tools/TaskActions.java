@@ -42,7 +42,8 @@ public class TaskActions {
         if (!Set.of("create_task","complete_task").contains(tool))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown action");
         if ("complete_task".equals(tool)) {
-            UUID task = parseId(argument);
+            UUID task = resolveTask(workspace, argument);
+            argument = task.toString();
             if (!Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM assistant_tasks WHERE workspace_id=? AND id=?)", Boolean.class, workspace, task)))
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found");
         }
@@ -77,6 +78,16 @@ public class TaskActions {
         }
         jdbc.update("UPDATE tool_actions SET status=?,result=? WHERE workspace_id=? AND id=?",approve?"EXECUTED":"REJECTED",result,workspace,id);
         return result;
+    }
+
+    private UUID resolveTask(UUID workspace, String reference) {
+        try { return UUID.fromString(reference.trim()); }
+        catch (IllegalArgumentException ignored) {
+            var matches = jdbc.queryForList("SELECT id FROM assistant_tasks WHERE workspace_id=? AND lower(title)=lower(?)", UUID.class, workspace, reference.trim());
+            if (matches.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Task not found");
+            if (matches.size() != 1) throw new ResponseStatusException(HttpStatus.CONFLICT,"Multiple tasks match; specify the task UUID");
+            return matches.getFirst();
+        }
     }
 
     private UUID parseId(String value) {
