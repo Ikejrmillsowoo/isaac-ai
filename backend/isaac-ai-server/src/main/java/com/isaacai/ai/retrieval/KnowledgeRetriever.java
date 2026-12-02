@@ -11,8 +11,8 @@ import java.util.UUID;
 public class KnowledgeRetriever {
 
     private static final int DEFAULT_LIMIT = 5;
-    @org.springframework.beans.factory.annotation.Value("${isaac.retrieval.max-distance:0.65}")
-    private double maxDistance = 0.65;
+    @org.springframework.beans.factory.annotation.Value("${isaac.retrieval.max-distance:0.50}")
+    private double maxDistance = 0.50;
 
     private final EmbeddingClient embeddingClient;
     private final VectorFormatter vectorFormatter;
