@@ -14,6 +14,15 @@ public class KnowledgeRetriever {
     @org.springframework.beans.factory.annotation.Value("${isaac.retrieval.max-distance:0.50}")
     private double maxDistance = 0.50;
 
+    // Conservative full-message patterns; ambiguous requests retain document retrieval.
+    static boolean isStandaloneToolRequest(String query) {
+        String text = query.strip().replace('“','"').replace('”','"');
+        return text.matches("(?i)(?:please\\s+)?(?:use the calculator tool to )?calculate\\s+[+-]?\\d+(?:\\.\\d+)?\\s*[+*/-]\\s*[+-]?\\d+(?:\\.\\d+)?[.!]?")
+            || text.matches("(?i)(?:please\\s+)?(?:use the list_tasks tool to )?(?:list|retrieve|show) (?:all )?my tasks[.!]?")
+            || text.matches("(?i)(?:please\\s+)?create a task (?:called|titled|named) \"[^\"\\r\\n]+\"[.!]?")
+            || text.matches("(?i)(?:please\\s+)?mark (?:the )?task \"[^\"\\r\\n]+\" as complete[.!]?");
+    }
+
     private final EmbeddingClient embeddingClient;
     private final VectorFormatter vectorFormatter;
     private final KnowledgeRetrievalRepository retrievalRepository;
@@ -44,6 +53,8 @@ public class KnowledgeRetriever {
                     "Knowledge query cannot be blank."
             );
         }
+
+        if (isStandaloneToolRequest(query)) return List.of();
 
         float[] embedding =
                 embeddingClient.embed(query);
