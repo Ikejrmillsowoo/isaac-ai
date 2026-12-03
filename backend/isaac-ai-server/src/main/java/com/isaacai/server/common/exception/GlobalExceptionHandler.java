@@ -111,13 +111,23 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<Map<String, Object>> handleStatus(
+            org.springframework.web.server.ResponseStatusException exception,
+            HttpServletRequest request) {
+        HttpStatus status = HttpStatus.resolve(exception.getStatusCode().value());
+        if (status == null) status = HttpStatus.INTERNAL_SERVER_ERROR;
+        return buildResponse(status, status.getReasonPhrase(), request.getRequestURI());
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleUnexpectedException(
             Exception exception,
             HttpServletRequest request
     ) {
 
-        exception.printStackTrace();
+        org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class)
+                .error("Unexpected request failure: {}", exception.getClass().getSimpleName());
         return buildResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "Isaac AI could not complete the request.",
