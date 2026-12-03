@@ -52,6 +52,25 @@ class TaskActionsIntegrationTest {
   actions.decide(a,actions.propose(a,"create_task","Review"),true);
   assertThrows(ResponseStatusException.class,()->actions.propose(a,"complete_task","Review"));
  }
+ @Test void concurrentApprovalExecutesOnlyOnce() throws Exception {
+  actions.setEnabled(a,true);
+  UUID id=actions.propose(a,"create_task","Concurrent");
+  var ready=new java.util.concurrent.CountDownLatch(2);
+  var start=new java.util.concurrent.CountDownLatch(1);
+  java.util.concurrent.Callable<Boolean> approve=()->{
+   ready.countDown();
+   if(!start.await(5,java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("Start timeout");
+   try { actions.decide(a,id,true); return true; }
+   catch(ResponseStatusException e) { assertEquals(409,e.getStatusCode().value()); return false; }
+  };
+  try(var pool=java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+   var first=pool.submit(approve); var second=pool.submit(approve);
+   assertTrue(ready.await(5,java.util.concurrent.TimeUnit.SECONDS));
+   start.countDown();
+   assertNotEquals(first.get(10,java.util.concurrent.TimeUnit.SECONDS),second.get(10,java.util.concurrent.TimeUnit.SECONDS));
+  }
+  assertEquals(1,actions.tasks(a).size());
+ }
  @Test void rejectionAndRevocation() {
   actions.setEnabled(a,true);
   UUID id=actions.propose(a,"create_task","Rejected");
