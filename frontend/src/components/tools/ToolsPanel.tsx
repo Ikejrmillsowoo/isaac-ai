@@ -6,7 +6,7 @@ type Action = { id: string; tool: string; argument: string; status: string; resu
 type Snapshot = { enabled: boolean; tasks: Task[]; history: Action[] };
 
 export default function ToolsPanel({ workspaceId, chatBusy }: { workspaceId: string; chatBusy: boolean }) {
-  const base = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080") + "/api/workspaces/" + workspaceId + "/tools";
+  const base = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080") + "/api/workspaces/" + workspaceId + "/tools";
   const [data, setData] = useState<Snapshot | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
