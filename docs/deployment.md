@@ -42,3 +42,29 @@ The deployment uses local HTTP, so secure-cookie mode is not enabled. Do not pub
 
 Verify the dump using the script above before restoring to a fresh database.
 Do not restore over the live database. A production recovery requires stopping writes, preserving the existing database, restoring to a new database, and explicitly switching the application datasource after verification.
+
+## Credential rotation
+
+The historical database password must be treated as exposed. Back up and verify restoration first.
+Stop backend and frontend, leaving postgres running:
+
+    docker compose -f docker-compose.yml -f docker-compose.deploy.yml stop backend frontend
+    docker compose exec postgres psql -U isaac_ai -d isaac_ai
+
+At the psql prompt use:
+
+    \password isaac_ai
+    \q
+
+Enter a new unique password at the hidden prompts. Update SPRING_DATASOURCE_PASSWORD in the private .env using a local editor, not a shell command containing the password. Keep permissions 600.
+Recreate the services with the updated environment:
+
+    docker compose -f docker-compose.yml -f docker-compose.deploy.yml up -d --force-recreate
+
+Verify backend health, login and chat, then make another backup. If authentication fails, reconcile the database role password and .env before retrying. Never delete the volume to resolve a password mismatch.
+
+## Security boundaries and limitations
+
+All workspaces belong to one configured owner. Workspace separation is not multi-tenant authorization.
+The session is in memory and is lost on backend restart. Tools require explicit recognized commands and workspace permission; mutations require separate approval. Repeated approval of the same action is rejected. The language model can still make inaccurate statements outside recognized commands.
+Health checks verify application readiness, not successful model generation. Interrupted streams may not persist an assistant reply. There is no automatic backup schedule or encrypted backup storage. Keep the Docker runtime and Ollama available and update dependencies regularly.
