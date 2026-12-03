@@ -43,7 +43,8 @@ public class OllamaAiChatClient implements AiChatClient {
     @Override
     public String chatWithTools(String systemPrompt,List<Message> history,java.util.UUID workspace) {
         var allowed = RequestToolPolicy.allowed(history);
-        if (allowed.isEmpty() || !actions.enabled(workspace)) return chat(systemPrompt,history);
+        if (allowed.isEmpty()) return chat(systemPrompt,history);
+        if (!actions.enabled(workspace)) return "Tools are disabled in this workspace. No action was performed or proposed.";
         String prompt=systemPrompt+"\nTools are available. Task changes are only proposals until approved in the Actions panel. Never claim a pending action was executed.";
         var tools = new com.isaacai.tools.WorkspaceTools(workspace,actions);
         var callbacks = java.util.Arrays.stream(org.springframework.ai.tool.method.MethodToolCallbackProvider.builder()

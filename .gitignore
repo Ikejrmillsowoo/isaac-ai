@@ -54,3 +54,6 @@ postgres-data/
 # Temporary Files
 ############################
 *.tmp
+# Private local configuration and database dumps
+.env
+backups/

@@ -1,3 +1,4 @@
+import { apiFetch } from "../../services/sessionApi";
 import { useEffect, useState } from "react";
 
 type Task = { id: string; title: string; completed: boolean };
@@ -5,7 +6,7 @@ type Action = { id: string; tool: string; argument: string; status: string; resu
 type Snapshot = { enabled: boolean; tasks: Task[]; history: Action[] };
 
 export default function ToolsPanel({ workspaceId, chatBusy }: { workspaceId: string; chatBusy: boolean }) {
-  const base = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080") + "/api/workspaces/" + workspaceId + "/tools";
+  const base = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080") + "/api/workspaces/" + workspaceId + "/tools";
   const [data, setData] = useState<Snapshot | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -14,7 +15,7 @@ export default function ToolsPanel({ workspaceId, chatBusy }: { workspaceId: str
     if (chatBusy || busy) return;
     const controller = new AbortController();
     const get = async (path: string) => {
-      const response = await fetch(base + path, { signal: controller.signal, cache: "no-store" });
+      const response = await apiFetch(base + path, { signal: controller.signal, cache: "no-store" });
       if (!response.ok) throw new Error("Unable to load tools: " + response.status);
       return response.json();
     };
@@ -27,7 +28,7 @@ export default function ToolsPanel({ workspaceId, chatBusy }: { workspaceId: str
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(base + path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const response = await apiFetch(base + path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!response.ok) throw new Error("Action failed: " + response.status);
       if (path === "/permission") {
         const permission = await response.json();

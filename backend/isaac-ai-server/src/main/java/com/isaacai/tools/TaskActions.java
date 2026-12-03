@@ -22,6 +22,13 @@ public class TaskActions {
         if (!enabled(workspace)) throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Tools disabled");
     }
 
+    // Hold the permission row until the enclosing action transaction commits.
+    private void requireEnabledForAction(UUID workspace) {
+        var permissions = jdbc.queryForList("SELECT enabled FROM tool_permissions WHERE workspace_id=? FOR UPDATE", Boolean.class, workspace);
+        if (permissions.isEmpty() || !Boolean.TRUE.equals(permissions.getFirst()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tools disabled");
+    }
+
     public List<Map<String,Object>> tasks(UUID workspace) {
         return jdbc.queryForList("SELECT id,title,completed,created_at FROM assistant_tasks WHERE workspace_id=? ORDER BY created_at DESC", workspace);
     }
@@ -30,16 +37,18 @@ public class TaskActions {
         return jdbc.queryForList("SELECT id,tool,argument,status,result,created_at FROM tool_actions WHERE workspace_id=? ORDER BY created_at DESC LIMIT 100", workspace);
     }
 
+    @Transactional
     public void auditRead(UUID workspace,String tool,String argument,String result) {
-        requireEnabled(workspace);
+        requireEnabledForAction(workspace);
         jdbc.update("INSERT INTO tool_actions(id,workspace_id,tool,argument,status,result) VALUES (?,?,?,?,'EXECUTED',?)",UUID.randomUUID(),workspace,tool,argument,result);
     }
 
+    @Transactional
     public UUID propose(UUID workspace, String tool, String argument) {
-        requireEnabled(workspace);
+        requireEnabledForAction(workspace);
         if (argument == null || argument.isBlank() || argument.length() > 300)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid argument");
-        if (!Set.of("create_task","complete_task").contains(tool))
+        if (tool == null || !Set.of("create_task","complete_task").contains(tool))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown action");
         if ("complete_task".equals(tool)) {
             UUID task = resolveTask(workspace, argument);
@@ -54,7 +63,7 @@ public class TaskActions {
 
     @Transactional
     public String decide(UUID workspace, UUID id, boolean approve) {
-        if (approve) requireEnabled(workspace);
+        if (approve) requireEnabledForAction(workspace);
         var rows = jdbc.queryForList("SELECT tool,argument,status FROM tool_actions WHERE workspace_id=? AND id=? FOR UPDATE", workspace,id);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Action not found");
         var row = rows.getFirst();

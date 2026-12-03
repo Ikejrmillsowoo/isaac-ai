@@ -1,0 +1,38 @@
+services:
+  backend:
+    build: ./backend/isaac-ai-server
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/isaac_ai
+      SPRING_DATASOURCE_USERNAME: isaac_ai
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set database password}
+      ISAAC_OWNER_USERNAME: ${ISAAC_OWNER_USERNAME:-owner}
+      ISAAC_OWNER_PASSWORD: ${ISAAC_OWNER_PASSWORD:?Set owner password}
+      ISAAC_BIND_ADDRESS: 0.0.0.0
+      ISAAC_FRONTEND_ORIGIN: http://localhost:8088
+      OLLAMA_URL: ${ISAAC_DEPLOY_OLLAMA_URL:-http://host.docker.internal:11434}
+      SPRING_AI_OLLAMA_INIT_PULL_MODEL_STRATEGY: never
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    ports:
+      - "127.0.0.1:8088:80"

@@ -38,3 +38,7 @@ Database
 
 - PostgreSQL
 - pgvector
+
+## Local deployment and operations
+
+See [deployment and recovery guide](docs/deployment.md) for the single-owner Docker installation, backup verification, credential rotation and operational limitations.

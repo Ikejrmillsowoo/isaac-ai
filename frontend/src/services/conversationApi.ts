@@ -1,3 +1,4 @@
+import { apiFetch } from "./sessionApi";
 import type {
   Conversation,
   CreateConversationRequest,
@@ -9,7 +10,7 @@ const API_BASE_URL =
 export async function getActiveConversations(
   workspaceId: string,
 ): Promise<Conversation[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/api/workspaces/${workspaceId}/conversations`,
     {
       method: "GET",
@@ -51,7 +52,7 @@ export async function createConversation(
   workspaceId: string,
   request: CreateConversationRequest,
 ): Promise<Conversation> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/api/workspaces/${workspaceId}/conversations`,
     {
       method: "POST",

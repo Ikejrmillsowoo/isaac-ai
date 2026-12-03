@@ -6,10 +6,10 @@ services:
     environment:
       POSTGRES_DB: isaac_ai
       POSTGRES_USER: isaac_ai
-      POSTGRES_PASSWORD: isaac_ai_dev
+      POSTGRES_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set SPRING_DATASOURCE_PASSWORD in .env}
 
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
 
     volumes:
       - isaac_ai_postgres_data:/var/lib/postgresql

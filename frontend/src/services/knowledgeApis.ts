@@ -1,3 +1,4 @@
+import { apiFetch } from "./sessionApi";
 export interface KnowledgeDocument {
   id: string;
   name: string;
@@ -8,12 +9,12 @@ export interface KnowledgeDocument {
   updatedAt: string;
 }
 
-const API_BASE_URL = "http://localhost:8080/api";
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080") + "/api";
 
 export async function fetchKnowledgeDocuments(
   workspaceId: string,
 ): Promise<KnowledgeDocument[]> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/workspaces/${workspaceId}/knowledge`,
   );
 
@@ -32,7 +33,7 @@ export async function uploadKnowledgeDocument(
 
   formData.append("file", file);
 
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/workspaces/${workspaceId}/knowledge/upload`,
     {
       method: "POST",
@@ -51,7 +52,7 @@ export async function deleteKnowledgeDocument(
   workspaceId: string,
   documentId: string,
 ): Promise<void> {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/workspaces/${workspaceId}/knowledge/${documentId}`,
     {
       method: "DELETE",
